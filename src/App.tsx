@@ -6,17 +6,18 @@ import { Compass, FlaskConical, Swords, Bot, Map, Users, Backpack, MessageCircle
 
 type Dino = { id: string; name: string; kind: string; color: string; x: number; z: number; power: number; note: string }
 const dinos: Dino[] = [
-  { id:'rex', name:'REX', kind:'Tyrannosaurus', color:'#b77b45', x:-4, z:-5, power:96, note:'Kuchli va hududini himoya qiluvchi yirtqich.' },
-  { id:'trika', name:'TRIKA', kind:'Triceratops', color:'#91a56b', x:4, z:-5, power:78, note:'Mustahkam himoya va kuchli zarba.' },
-  { id:'spino', name:'SPINO', kind:'Spinosaurus', color:'#4c9c9a', x:5, z:4, power:88, note:'Suv bo‘yida yashashga moslashgan.' },
-  { id:'raptor', name:'RAPTOR', kind:'Velociraptor', color:'#c5a65c', x:-5, z:4, power:66, note:'Tezkor, ziyrak va chaqqon.' }
+  { id:'rex', name:'T-REX', kind:'Tyrannosaurus rex', color:'#8b7657', x:-5, z:-6, power:96, note:'Katta bosh suyagi, kuchli orqa oyoqlar va muvozanatli uzun dum.' },
+  { id:'trika', name:'TRICERATOPS', kind:'Triceratops', color:'#777d58', x:5, z:-7, power:78, note:'Uchta shoxi, suyak yoqasi va to‘rt kuchli oyog‘i bilan himoyalanadi.' },
+  { id:'spino', name:'BRACHIOSAURUS', kind:'Brachiosaurus', color:'#7c896c', x:8, z:6, power:88, note:'Uzun bo‘yni va ulkan gavdasi bilan qadimiy o‘rmonlarda yashagan.' },
+  { id:'raptor', name:'VELOCIRAPTOR', kind:'Feathered Velociraptor', color:'#8c8060', x:-7, z:5, power:66, note:'Patli tanasi, chaqqon harakati va o‘tkir orqa tirnoqlari bilan ajralib turadi.' }
 ]
 
+// Animated GLB models by vinish.dev, licensed CC BY 4.0.
 const DINO_ASSETS: Record<string,string> = {
-  rex: 'https://mint.gg/api/moving-packs/free/tyrannosaurus-rex',
-  raptor: 'https://mint.gg/api/moving-packs/free/velociraptor',
-  spino: 'https://mint.gg/free-3d-models/download/spinosaurus.glb',
-  trika: 'https://mint.gg/free-3d-models/download/triceratops.glb'
+  rex: 'https://models.vinish.dev/dinosaurs/tyrannosaurus-rex.glb',
+  raptor: 'https://models.vinish.dev/dinosaurs/velociraptor.glb',
+  spino: 'https://models.vinish.dev/dinosaurs/brachiosaurus.glb',
+  trika: 'https://models.vinish.dev/dinosaurs/triceratops.glb'
 }
 
 class ModelBoundary extends Component<{ children:React.ReactNode; fallback:React.ReactNode },{ failed:boolean }> {
@@ -25,15 +26,8 @@ class ModelBoundary extends Component<{ children:React.ReactNode; fallback:React
   render(){ return this.state.failed ? this.props.fallback : this.props.children }
 }
 
-function DinoFallback({ d, onPick }: { d:Dino; onPick:(d:Dino)=>void }) {
-  const tall=d.id==='rex'?1.35:d.id==='spino'?1.2:.85
-  return <group position={[d.x,0,d.z]} onClick={(e)=>{e.stopPropagation();onPick(d)}}>
-    <mesh position={[0,tall*.62,0]} castShadow><sphereGeometry args={[tall*.62,20,14]}/><meshStandardMaterial color={d.color} roughness={.88}/></mesh>
-    <mesh position={[0,tall*.72,-tall*.72]} rotation={[.12,0,0]} castShadow><coneGeometry args={[tall*.2,tall*1.35,12]}/><meshStandardMaterial color={d.color}/></mesh>
-    <mesh position={[0,tall*.9,tall*.48]} castShadow><sphereGeometry args={[tall*.28,16,12]}/><meshStandardMaterial color={d.color}/></mesh>
-    {[-.34,.34].map((x)=><mesh key={x} position={[x,tall*.22,0]} castShadow><capsuleGeometry args={[tall*.12,tall*.48,5,8]}/><meshStandardMaterial color={d.color}/></mesh>)}
-    <mesh position={[0,tall*.62,tall*.96]}><sphereGeometry args={[.07,8,8]}/><meshBasicMaterial color="#111b16"/></mesh>
-  </group>
+function DinoFallback({ d }: { d:Dino }) {
+  return <group position={[d.x,0,d.z]}><Html position={[0,1.2,0]} center><div className="model-loading">{d.name}<small>3D MODEL YUKLANMOQDA</small></div></Html></group>
 }
 
 function DinoModel({ d, onPick }: { d:Dino; onPick:(d:Dino)=>void }) {
@@ -50,7 +44,7 @@ function DinoModel({ d, onPick }: { d:Dino; onPick:(d:Dino)=>void }) {
     return { size, center, minY: box.min.y }
   },[model])
   useEffect(()=>{
-    const preferred = names.find(n=>/idle|walk/i.test(n)) || names[0]
+    const preferred = names.find(n=>/idle/i.test(n)) || names.find(n=>/walk/i.test(n)) || names[0]
     if(preferred) actions[preferred]?.reset().fadeIn(.25).play()
     return ()=>{ Object.values(actions).forEach(a=>a?.fadeOut(.15)) }
   },[actions,names])
@@ -60,7 +54,7 @@ function DinoModel({ d, onPick }: { d:Dino; onPick:(d:Dino)=>void }) {
     ref.current.position.set(d.x+Math.sin(t*.12+phase)*.7,0,d.z+Math.cos(t*.12+phase)*.55)
     ref.current.rotation.y=Math.atan2(Math.cos(t*.12+phase),-Math.sin(t*.12+phase))
   })
-  const targetHeight = d.id==='rex'?2.8:d.id==='spino'?2.55:d.id==='trika'?1.65:1.45
+  const targetHeight = d.id==='rex'?3.25:d.id==='spino'?5.8:d.id==='trika'?2.35:1.05
   const scale = targetHeight / Math.max(bounds.size.y,0.01)
   return <group ref={ref} position={[d.x,0,d.z]} onClick={(e)=>{e.stopPropagation();onPick(d)}} onPointerOver={()=>setHover(true)} onPointerOut={()=>setHover(false)}>
     <group scale={scale} position={[-bounds.center.x*scale,-bounds.minY*scale,-bounds.center.z*scale]}>
@@ -94,17 +88,17 @@ function World({ onPick, move }: { onPick:(d:Dino)=>void; move:THREE.Vector2 }) 
   return <>
     <Sky sunPosition={[30,12,10]} turbidity={7} rayleigh={1.5}/>
     <Stars radius={90} depth={35} count={700} factor={2} fade />
-    <ambientLight intensity={1.1}/>
-    <directionalLight position={[12,18,8]} intensity={2.2} castShadow shadow-mapSize={[1024,1024]}/>
-    <fog attach="fog" args={['#a8c9a9',34,72]}/>
-    <mesh rotation={[-Math.PI/2,0,0]} receiveShadow onClick={(e)=>{e.stopPropagation();destination.current=new THREE.Vector3(e.point.x,0,e.point.z)}}><planeGeometry args={[100,100]}/><meshStandardMaterial color="#568b5d" roughness={1}/></mesh>
+    <ambientLight intensity={0.62}/>
+    <directionalLight position={[-18,24,12]} intensity={2.7} castShadow shadow-mapSize={[2048,2048]}/>
+    <fog attach="fog" args={['#849a83',42,105]}/>
+    <mesh rotation={[-Math.PI/2,0,0]} receiveShadow onClick={(e)=>{e.stopPropagation();destination.current=new THREE.Vector3(e.point.x,0,e.point.z)}}><planeGeometry args={[100,100]}/><meshStandardMaterial color="#344b35" roughness={1}/></mesh>
     <OrbitControls ref={controls} makeDefault enablePan={false} minDistance={4} maxDistance={13} minPolarAngle={0.25} maxPolarAngle={Math.PI/2.05} />
     <mesh rotation={[-Math.PI/2,0,0]} position={[3,.015,2]}><circleGeometry args={[5.5,48]}/><meshStandardMaterial color="#4d9eaa" roughness={.28}/></mesh>
     <mesh position={[3,.05,2]} rotation={[-Math.PI/2,0,0]}><ringGeometry args={[5.5,6.2,48]}/><meshStandardMaterial color="#b7c58a"/></mesh>
-    {trees.map((t,i)=><group key={i} position={[t.x,0,t.z]} scale={t.s}><mesh position={[0,.75,0]} castShadow><cylinderGeometry args={[.16,.25,1.5,7]}/><meshStandardMaterial color="#59452e"/></mesh><mesh position={[0,2,0]} castShadow><coneGeometry args={[1.15,2.7,7]}/><meshStandardMaterial color={i%3===0?'#315e3c':'#39764a'}/></mesh></group>)}
+    {trees.map((t,i)=><group key={i} position={[t.x,0,t.z]} scale={t.s}><mesh position={[0,1.35,0]} castShadow><cylinderGeometry args={[.22,.42,2.7,10]}/><meshStandardMaterial color="#493d2d" roughness={1}/></mesh>{[-1,1].map((side)=><mesh key={side} position={[side*.48,2.05,0]} rotation={[0,0,-side*.48]} castShadow><cylinderGeometry args={[.09,.16,1.55,7]}/><meshStandardMaterial color="#51432e" roughness={1}/></mesh>)}{[0,1,2,3,4,5].map((leaf)=><mesh key={leaf} position={[Math.cos(leaf*1.047)*.65,2.8+(leaf%2)*.34,Math.sin(leaf*1.047)*.65]} rotation={[.18,leaf*1.047,.18]} castShadow><dodecahedronGeometry args={[.92-(leaf%3)*.08,2]}/><meshStandardMaterial color={['#263e2c','#304c32','#3b5937','#29452f'][(i+leaf)%4]} roughness={.96}/></mesh>)}</group>)}
     <group position={[-13,0,-12]}><mesh position={[0,1.2,0]}><cylinderGeometry args={[1.5,2,2.4,8]}/><meshStandardMaterial color="#b8c7bb" metalness={.45}/></mesh><mesh position={[0,2.6,0]}><sphereGeometry args={[.8,16,12]}/><meshStandardMaterial color="#4cc4b4" emissive="#1c7069" emissiveIntensity={.7}/></mesh><Html position={[0,3.8,0]} center><div className="poi-label">EVOLUTION LAB</div></Html></group>
     <group position={[13,0,-12]}><mesh position={[0,1.5,0]}><cylinderGeometry args={[3,3,3,12]}/><meshStandardMaterial color="#4b5961" metalness={.5}/></mesh><mesh position={[0,3.2,0]}><torusGeometry args={[2.1,.16,8,32]}/><meshStandardMaterial color="#d69a50" emissive="#7b411d" emissiveIntensity={.5}/></mesh><Html position={[0,4.2,0]} center><div className="poi-label">BATTLE ARENA</div></Html></group>
-    {dinos.map(d=><ModelBoundary key={d.id} fallback={<DinoFallback d={d} onPick={onPick}/>}><Suspense fallback={<DinoFallback d={d} onPick={onPick}/>}><DinoModel d={d} onPick={onPick}/></Suspense></ModelBoundary>)}
+    {dinos.map(d=><ModelBoundary key={d.id} fallback={<DinoFallback d={d}/>}><Suspense fallback={<DinoFallback d={d}/>}><DinoModel d={d} onPick={onPick}/></Suspense></ModelBoundary>)}
     <group ref={player} position={[0,0,0]}>
       <mesh castShadow position={[0,.98,0]} scale={[.48,.62,.3]}><capsuleGeometry args={[.45,.7,6,12]}/><meshStandardMaterial color="#263e55" roughness={.7}/></mesh>
       <mesh castShadow position={[0,1.68,0]}><sphereGeometry args={[.29,18,14]}/><meshStandardMaterial color="#c99570" roughness={.8}/></mesh>
