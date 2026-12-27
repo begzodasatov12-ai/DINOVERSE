@@ -6,18 +6,26 @@ import { Compass, FlaskConical, Swords, Bot, Map, Users, Backpack, MessageCircle
 
 type Dino = { id: string; name: string; kind: string; color: string; x: number; z: number; power: number; note: string }
 const dinos: Dino[] = [
-  { id:'rex', name:'T-REX', kind:'Tyrannosaurus rex', color:'#8b7657', x:-5, z:-6, power:96, note:'Katta bosh suyagi, kuchli orqa oyoqlar va muvozanatli uzun dum.' },
-  { id:'trika', name:'TRICERATOPS', kind:'Triceratops', color:'#777d58', x:5, z:-7, power:78, note:'Uchta shoxi, suyak yoqasi va to‘rt kuchli oyog‘i bilan himoyalanadi.' },
-  { id:'spino', name:'SPINOSAURUS', kind:'Spinosaurus aegyptiacus', color:'#667d68', x:10, z:7, power:88, note:'Uzun tumshug‘i, suvga moslashgan tanasi va yelkasidagi katta yelkan bilan ajralib turadi.' },
-  { id:'raptor', name:'VELOCIRAPTOR', kind:'Feathered Velociraptor', color:'#8c8060', x:-7, z:5, power:66, note:'Patli tanasi, chaqqon harakati va o‘tkir orqa tirnoqlari bilan ajralib turadi.' }
+  { id:'rex', name:'T-REX', kind:'Tyrannosaurus rex', color:'#8b7657', x:-8, z:-9, power:96, note:'12 metrlik yirtqich: kuchli jag‘, kichik old oyoqlar va uzun muvozanat dumiga ega.' },
+  { id:'trika', name:'TRICERATOPS', kind:'Triceratops', color:'#777d58', x:8, z:-11, power:78, note:'Uchta shoxi, katta suyak yoqasi va to‘rt baquvvat oyog‘i bilan himoyalanadi.' },
+  { id:'spino', name:'BRACHIOSAURUS', kind:'Brachiosaurus', color:'#7c896c', x:13, z:9, power:88, note:'12 metrdan baland bo‘yni va ulkan gavdasi bilan qadimiy o‘rmonlarda yashagan.' },
+  { id:'raptor', name:'VELOCIRAPTOR', kind:'Feathered Velociraptor', color:'#8c8060', x:-13, z:10, power:66, note:'Patli tanasi, chaqqon harakati va oyoqlaridagi katta o‘roqsimon tirnoqlari bilan ajralib turadi.' }
 ]
 
 // Animated GLB models by vinish.dev, licensed CC BY 4.0.
 const DINO_ASSETS: Record<string,string> = {
-  rex: 'https://models.vinish.dev/models/tyrannosaurus-rex.glb',
-  raptor: 'https://models.vinish.dev/models/velociraptor.glb',
-  spino: 'https://models.vinish.dev/models/spinosaurus.glb',
-  trika: 'https://models.vinish.dev/models/triceratops.glb'
+  // Exact GLB download paths published in vinish.dev's dinosaur library.
+  rex: 'https://models.vinish.dev/dinosaurs/tyrannosaurus-rex.glb',
+  raptor: 'https://models.vinish.dev/dinosaurs/velociraptor.glb',
+  spino: 'https://models.vinish.dev/dinosaurs/brachiosaurus.glb',
+  trika: 'https://models.vinish.dev/dinosaurs/triceratops.glb'
+}
+const CYCAD_ASSET = 'https://models.vinish.dev/dinosaurs/cycad.glb'
+
+function Cycad({x,z,scale,rotation=0}:{x:number;z:number;scale:number;rotation?:number}) {
+  const {scene}=useGLTF(CYCAD_ASSET)
+  const plant=useMemo(()=>scene.clone(true),[scene])
+  return <primitive object={plant} position={[x,0,z]} rotation={[0,rotation,0]} scale={scale} />
 }
 
 class ModelBoundary extends Component<{ children:React.ReactNode; d:Dino },{ failed:boolean }> {
@@ -54,7 +62,7 @@ function DinoModel({ d, onPick }: { d:Dino; onPick:(d:Dino)=>void }) {
     ref.current.position.set(d.x+Math.sin(t*.12+phase)*.7,0,d.z+Math.cos(t*.12+phase)*.55)
     ref.current.rotation.y=Math.atan2(Math.cos(t*.12+phase),-Math.sin(t*.12+phase))
   })
-  const targetHeight = d.id==='rex'?4.4:d.id==='spino'?4.1:d.id==='trika'?2.9:1.35
+  const targetHeight = d.id==='rex'?4.4:d.id==='spino'?8.2:d.id==='trika'?2.9:1.35
   const scale = targetHeight / Math.max(bounds.size.y,0.01)
   return <group ref={ref} position={[d.x,0,d.z]} onClick={(e)=>{e.stopPropagation();onPick(d)}} onPointerOver={()=>setHover(true)} onPointerOut={()=>setHover(false)}>
     <group scale={scale} position={[-bounds.center.x*scale,-bounds.minY*scale,-bounds.center.z*scale]}>
@@ -79,7 +87,7 @@ function World({ onPick, move }: { onPick:(d:Dino)=>void; move:THREE.Vector2 }) 
   const destination = useRef<THREE.Vector3|null>(null)
   const controls = useRef<any>(null)
   const groundTexture=useMemo(()=>makeGroundTexture(),[])
-  const trees = useMemo(()=>Array.from({length:78},(_,i)=>{ const angle=i*2.399, radius=19+(i%9)*2.15; return {x:Math.cos(angle)*radius,z:Math.sin(angle)*radius,s:.62+(i%5)*.12} }),[])
+  const trees = useMemo(()=>Array.from({length:26},(_,i)=>{ const angle=i*2.399, radius=27+(i%7)*2.7; return {x:Math.cos(angle)*radius,z:Math.sin(angle)*radius,s:.82+(i%4)*.16,rotation:angle*.37} }),[])
   useFrame((_,dt)=>{
     if(player.current){
       const p=player.current.position
@@ -105,7 +113,7 @@ function World({ onPick, move }: { onPick:(d:Dino)=>void; move:THREE.Vector2 }) 
     <OrbitControls ref={controls} makeDefault enablePan={false} minDistance={5} maxDistance={24} minPolarAngle={0.25} maxPolarAngle={Math.PI/2.05} />
     <mesh rotation={[-Math.PI/2,0,0]} position={[3,.015,2]}><circleGeometry args={[5.5,48]}/><meshStandardMaterial color="#4d9eaa" roughness={.28}/></mesh>
     <mesh position={[3,.05,2]} rotation={[-Math.PI/2,0,0]}><ringGeometry args={[5.5,6.2,48]}/><meshStandardMaterial color="#b7c58a"/></mesh>
-    {trees.map((t,i)=><group key={i} position={[t.x,0,t.z]} scale={t.s}><mesh position={[0,2.05,0]} castShadow><cylinderGeometry args={[.24,.48,4.1,12]}/><meshStandardMaterial color="#554332" roughness={1}/></mesh>{[-1,1].map((side)=><mesh key={side} position={[side*.56,2.9,-.08]} rotation={[0,0,-side*.42]} castShadow><cylinderGeometry args={[.11,.2,2.05,9]}/><meshStandardMaterial color="#594632" roughness={1}/></mesh>)}{[0,1,2,3,4,5,6,7].map((leaf)=><mesh key={leaf} position={[Math.cos(leaf*.785)*1.15,4.1+(leaf%3)*.48,Math.sin(leaf*.785)*1.05]} rotation={[.12,leaf*.785,.08]} castShadow><icosahedronGeometry args={[1.05+(leaf%2)*.18,2]}/><meshStandardMaterial color={['#284432','#34533a','#3d6041','#2c4933'][(i+leaf)%4]} roughness={.98}/></mesh>)}</group>)}
+    {trees.map((t,i)=><Suspense key={i} fallback={null}><Cycad x={t.x} z={t.z} scale={t.s} rotation={t.rotation}/></Suspense>)}
     <group position={[-13,0,-12]}><mesh position={[0,1.2,0]}><cylinderGeometry args={[1.5,2,2.4,8]}/><meshStandardMaterial color="#b8c7bb" metalness={.45}/></mesh><mesh position={[0,2.6,0]}><sphereGeometry args={[.8,16,12]}/><meshStandardMaterial color="#4cc4b4" emissive="#1c7069" emissiveIntensity={.7}/></mesh><Html position={[0,3.8,0]} center><div className="poi-label">EVOLUTION LAB</div></Html></group>
     <group position={[13,0,-12]}><mesh position={[0,1.5,0]}><cylinderGeometry args={[3,3,3,12]}/><meshStandardMaterial color="#4b5961" metalness={.5}/></mesh><mesh position={[0,3.2,0]}><torusGeometry args={[2.1,.16,8,32]}/><meshStandardMaterial color="#d69a50" emissive="#7b411d" emissiveIntensity={.5}/></mesh><Html position={[0,4.2,0]} center><div className="poi-label">BATTLE ARENA</div></Html></group>
     {dinos.map(d=><ModelBoundary key={d.id} d={d}><Suspense fallback={<DinoFallback d={d}/>}><DinoModel d={d} onPick={onPick}/></Suspense></ModelBoundary>)}
@@ -137,7 +145,7 @@ export default function App(){
   return <main className="app-shell">
     <Canvas shadows camera={{position:[0,10,14],fov:48}} dpr={[1,1.5]}><World onPick={setPicked} move={move}/></Canvas>
     <header className="topbar"><div className="brand"><Globe2 size={19}/><span>DINO<span className="mint">VERSE</span></span></div><div className="player-chip"><span className="online-dot"/> {name} <b>LVL 1</b></div></header>
-    <div className="coordinates">SECTOR 01 · JUNGLE VALLEY <span>● WORLD ONLINE · V0.4</span></div>
+    <div className="coordinates">SECTOR 01 · JUNGLE VALLEY <span>● WORLD ONLINE · V0.5</span></div>
     <div className="asset-credit">DINOSAUR MODELS · VINISH.DEV · CC BY 4.0</div>
     <div className="right-tools"><button onClick={()=>setPanel('map')} aria-label="Xarita"><Map/></button><button onClick={()=>setPanel('friends')} aria-label="Do‘stlar"><Users/></button><button onClick={()=>setPanel('inventory')} aria-label="Inventar"><Backpack/></button></div>
     <div className="bottom-nav"><button onClick={()=>setPanel('lab')}><FlaskConical/><span>LAB</span></button><button onClick={()=>setPanel('arena')}><Swords/><span>ARENA</span></button><button onClick={()=>setPanel('robots')}><Bot/><span>ROBOTS</span></button><button onClick={()=>setPanel('chat')}><MessageCircle/><span>CHAT</span></button></div>
