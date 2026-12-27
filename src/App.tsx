@@ -15,7 +15,13 @@ const dinos: Dino[] = [
 function DinoModel({ d, onPick }: { d:Dino; onPick:(d:Dino)=>void }) {
   const ref = useRef<THREE.Group>(null)
   const [hover,setHover] = useState(false)
-  useFrame((s,dt) => { if(ref.current){ ref.current.position.y = 0.06 + Math.sin(s.clock.elapsedTime*1.8 + d.x)*0.045; ref.current.rotation.y += dt*0.12 } })
+  useFrame((s) => {
+    if(ref.current){
+      const t=s.clock.elapsedTime, phase=d.x*0.7+d.z*0.4
+      ref.current.position.set(d.x+Math.sin(t*0.22+phase)*1.15,0.06+Math.sin(t*1.8+phase)*0.045,d.z+Math.cos(t*0.22+phase)*0.9)
+      ref.current.rotation.y=Math.atan2(Math.cos(t*0.22+phase),-Math.sin(t*0.22+phase))
+    }
+  })
   return <group ref={ref} position={[d.x,0,d.z]} scale={1.35} onClick={(e)=>{e.stopPropagation();onPick(d)}} onPointerOver={()=>setHover(true)} onPointerOut={()=>setHover(false)}>
     <mesh castShadow position={[0,0.95,0]} scale={[0.72,0.65,1.25]}><sphereGeometry args={[1,18,14]}/><meshStandardMaterial color={d.color} roughness={0.88}/></mesh>
     <mesh castShadow position={[0,1.25,0.92]} scale={[0.42,0.38,0.55]}><sphereGeometry args={[1,16,12]}/><meshStandardMaterial color={d.color}/></mesh>
@@ -64,7 +70,18 @@ function World({ onPick, move }: { onPick:(d:Dino)=>void; move:THREE.Vector2 }) 
     <group position={[-13,0,-12]}><mesh position={[0,1.2,0]}><cylinderGeometry args={[1.5,2,2.4,8]}/><meshStandardMaterial color="#b8c7bb" metalness={.45}/></mesh><mesh position={[0,2.6,0]}><sphereGeometry args={[.8,16,12]}/><meshStandardMaterial color="#4cc4b4" emissive="#1c7069" emissiveIntensity={.7}/></mesh><Html position={[0,3.8,0]} center><div className="poi-label">EVOLUTION LAB</div></Html></group>
     <group position={[13,0,-12]}><mesh position={[0,1.5,0]}><cylinderGeometry args={[3,3,3,12]}/><meshStandardMaterial color="#4b5961" metalness={.5}/></mesh><mesh position={[0,3.2,0]}><torusGeometry args={[2.1,.16,8,32]}/><meshStandardMaterial color="#d69a50" emissive="#7b411d" emissiveIntensity={.5}/></mesh><Html position={[0,4.2,0]} center><div className="poi-label">BATTLE ARENA</div></Html></group>
     {dinos.map(d=><DinoModel key={d.id} d={d} onPick={onPick}/>)}
-    <group ref={player} position={[0,0,0]}><mesh castShadow position={[0,.78,0]}><capsuleGeometry args={[.3,.72,5,10]}/><meshStandardMaterial color="#d8e7d5" roughness={.72}/></mesh><mesh castShadow position={[0,1.42,0]}><sphereGeometry args={[.27,16,12]}/><meshStandardMaterial color="#c99570" roughness={.8}/></mesh><mesh position={[0,1.48,.245]}><sphereGeometry args={[.045,8,8]}/><meshBasicMaterial color="#172b2b"/></mesh><mesh position={[.1,1.48,.225]}><sphereGeometry args={[.045,8,8]}/><meshBasicMaterial color="#172b2b"/></mesh><mesh position={[0,1.9,0]}><torusGeometry args={[.22,.045,8,16]}/><meshStandardMaterial color="#67dfc2" emissive="#1a6658" emissiveIntensity={.5}/></mesh></group>
+    <group ref={player} position={[0,0,0]}>
+      <mesh castShadow position={[0,.98,0]} scale={[.48,.62,.3]}><capsuleGeometry args={[.45,.7,6,12]}/><meshStandardMaterial color="#263e55" roughness={.7}/></mesh>
+      <mesh castShadow position={[0,1.68,0]}><sphereGeometry args={[.29,18,14]}/><meshStandardMaterial color="#c99570" roughness={.8}/></mesh>
+      <mesh castShadow position={[0,1.92,-.015]}><sphereGeometry args={[.3,16,10,0,Math.PI*2,0,Math.PI*.48]}/><meshStandardMaterial color="#24323b" roughness={.9}/></mesh>
+      <mesh castShadow position={[-.52,1.05,0]} rotation={[0,0,-.16]}><capsuleGeometry args={[.12,.55,5,8]}/><meshStandardMaterial color="#c99570"/></mesh>
+      <mesh castShadow position={[.52,1.05,0]} rotation={[0,0,.16]}><capsuleGeometry args={[.12,.55,5,8]}/><meshStandardMaterial color="#c99570"/></mesh>
+      <mesh castShadow position={[-.2,.35,0]}><capsuleGeometry args={[.14,.55,5,8]}/><meshStandardMaterial color="#283b4c"/></mesh>
+      <mesh castShadow position={[.2,.35,0]}><capsuleGeometry args={[.14,.55,5,8]}/><meshStandardMaterial color="#283b4c"/></mesh>
+      <mesh position={[0,1.72,.26]}><sphereGeometry args={[.045,8,8]}/><meshBasicMaterial color="#172b2b"/></mesh>
+      <mesh position={[.1,1.72,.24]}><sphereGeometry args={[.045,8,8]}/><meshBasicMaterial color="#172b2b"/></mesh>
+      <mesh position={[0,2.02,0]}><torusGeometry args={[.22,.045,8,16]}/><meshStandardMaterial color="#67dfc2" emissive="#1a6658" emissiveIntensity={.5}/></mesh>
+    </group>
     <Environment preset="forest"/>
   </>
 }
