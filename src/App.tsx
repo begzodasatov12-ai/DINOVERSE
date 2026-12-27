@@ -16,7 +16,7 @@ const DINO_ASSETS: Record<string,string> = {
   rex: 'https://mint.gg/api/moving-packs/free/tyrannosaurus-rex',
   raptor: 'https://mint.gg/api/moving-packs/free/velociraptor',
   spino: 'https://mint.gg/free-3d-models/download/spinosaurus.glb',
-  trika: 'https://mint.gg/free-3d-models/download/ankylosaurus.glb'
+  trika: 'https://mint.gg/free-3d-models/download/triceratops.glb'
 }
 
 function DinoModel({ d, onPick }: { d:Dino; onPick:(d:Dino)=>void }) {
