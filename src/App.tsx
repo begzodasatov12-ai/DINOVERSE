@@ -20,12 +20,19 @@ const DINO_ASSETS: Record<string,string> = {
   spino: 'https://models.vinish.dev/dinosaurs/brachiosaurus.glb',
   trika: 'https://models.vinish.dev/dinosaurs/triceratops.glb'
 }
-const CYCAD_ASSET = 'https://models.vinish.dev/dinosaurs/cycad.glb'
-
-function Cycad({x,z,scale,rotation=0}:{x:number;z:number;scale:number;rotation?:number}) {
-  const {scene}=useGLTF(CYCAD_ASSET)
-  const plant=useMemo(()=>scene.clone(true),[scene])
-  return <primitive object={plant} position={[x,0,z]} rotation={[0,rotation,0]} scale={scale} />
+const JUNGLE_ASSETS = [
+  'https://models.vinish.dev/jungle/coconut-palm.glb',
+  'https://models.vinish.dev/jungle/banana-plant.glb',
+  'https://models.vinish.dev/jungle/monstera.glb',
+  'https://models.vinish.dev/jungle/bamboo-clump.glb',
+  'https://models.vinish.dev/jungle/mossy-boulders.glb',
+  'https://models.vinish.dev/jungle/fallen-log.glb'
+]
+function JungleProp({url,x,z,scale,rotation=0}:{url:string;x:number;z:number;scale:number;rotation?:number}) {
+  const {scene}=useGLTF(url)
+  const object=useMemo(()=>scene.clone(true),[scene])
+  useEffect(()=>{object.traverse(node=>{if((node as THREE.Mesh).isMesh){node.castShadow=true;node.receiveShadow=true}})},[object])
+  return <primitive object={object} position={[x,0,z]} rotation={[0,rotation,0]} scale={scale}/>
 }
 
 class ModelBoundary extends Component<{ children:React.ReactNode; d:Dino },{ failed:boolean }> {
@@ -87,7 +94,12 @@ function World({ onPick, move }: { onPick:(d:Dino)=>void; move:THREE.Vector2 }) 
   const destination = useRef<THREE.Vector3|null>(null)
   const controls = useRef<any>(null)
   const groundTexture=useMemo(()=>makeGroundTexture(),[])
-  const trees = useMemo(()=>Array.from({length:26},(_,i)=>{ const angle=i*2.399, radius=27+(i%7)*2.7; return {x:Math.cos(angle)*radius,z:Math.sin(angle)*radius,s:.82+(i%4)*.16,rotation:angle*.37} }),[])
+  const trees = useMemo(()=>Array.from({length:58},(_,i)=>{
+    const angle=i*2.399, ring=i%4, radius=13+ring*6+(i%5)*1.25
+    const kind=i%6, url=JUNGLE_ASSETS[kind]
+    const scale=kind===0?.82+(i%4)*.1:kind===1?.78+(i%3)*.12:kind===2?.85+(i%4)*.12:kind===3?.72+(i%3)*.1:kind===4?.8+(i%3)*.14:.85+(i%3)*.12
+    return {x:Math.cos(angle)*radius,z:Math.sin(angle)*radius,scale,rotation:angle*.61,url}
+  }),[])
   useFrame((_,dt)=>{
     if(player.current){
       const p=player.current.position
@@ -113,7 +125,7 @@ function World({ onPick, move }: { onPick:(d:Dino)=>void; move:THREE.Vector2 }) 
     <OrbitControls ref={controls} makeDefault enablePan={false} minDistance={5} maxDistance={24} minPolarAngle={0.25} maxPolarAngle={Math.PI/2.05} />
     <mesh rotation={[-Math.PI/2,0,0]} position={[3,.015,2]}><circleGeometry args={[5.5,48]}/><meshStandardMaterial color="#4d9eaa" roughness={.28}/></mesh>
     <mesh position={[3,.05,2]} rotation={[-Math.PI/2,0,0]}><ringGeometry args={[5.5,6.2,48]}/><meshStandardMaterial color="#b7c58a"/></mesh>
-    {trees.map((t,i)=><Suspense key={i} fallback={null}><Cycad x={t.x} z={t.z} scale={t.s} rotation={t.rotation}/></Suspense>)}
+    {trees.map((t,i)=><Suspense key={i} fallback={null}><JungleProp url={t.url} x={t.x} z={t.z} scale={t.scale} rotation={t.rotation}/></Suspense>)}
     <group position={[-13,0,-12]}><mesh position={[0,1.2,0]}><cylinderGeometry args={[1.5,2,2.4,8]}/><meshStandardMaterial color="#b8c7bb" metalness={.45}/></mesh><mesh position={[0,2.6,0]}><sphereGeometry args={[.8,16,12]}/><meshStandardMaterial color="#4cc4b4" emissive="#1c7069" emissiveIntensity={.7}/></mesh><Html position={[0,3.8,0]} center><div className="poi-label">EVOLUTION LAB</div></Html></group>
     <group position={[13,0,-12]}><mesh position={[0,1.5,0]}><cylinderGeometry args={[3,3,3,12]}/><meshStandardMaterial color="#4b5961" metalness={.5}/></mesh><mesh position={[0,3.2,0]}><torusGeometry args={[2.1,.16,8,32]}/><meshStandardMaterial color="#d69a50" emissive="#7b411d" emissiveIntensity={.5}/></mesh><Html position={[0,4.2,0]} center><div className="poi-label">BATTLE ARENA</div></Html></group>
     {dinos.map(d=><ModelBoundary key={d.id} d={d}><Suspense fallback={<DinoFallback d={d}/>}><DinoModel d={d} onPick={onPick}/></Suspense></ModelBoundary>)}
@@ -145,7 +157,7 @@ export default function App(){
   return <main className="app-shell">
     <Canvas shadows camera={{position:[0,10,14],fov:48}} dpr={[1,1.5]}><World onPick={setPicked} move={move}/></Canvas>
     <header className="topbar"><div className="brand"><Globe2 size={19}/><span>DINO<span className="mint">VERSE</span></span></div><div className="player-chip"><span className="online-dot"/> {name} <b>LVL 1</b></div></header>
-    <div className="coordinates">SECTOR 01 · JUNGLE VALLEY <span>● WORLD ONLINE · V0.5</span></div>
+    <div className="coordinates">SECTOR 01 · JUNGLE VALLEY <span>● WORLD ONLINE · V0.6</span></div>
     <div className="asset-credit">DINOSAUR MODELS · VINISH.DEV · CC BY 4.0</div>
     <div className="right-tools"><button onClick={()=>setPanel('map')} aria-label="Xarita"><Map/></button><button onClick={()=>setPanel('friends')} aria-label="Do‘stlar"><Users/></button><button onClick={()=>setPanel('inventory')} aria-label="Inventar"><Backpack/></button></div>
     <div className="bottom-nav"><button onClick={()=>setPanel('lab')}><FlaskConical/><span>LAB</span></button><button onClick={()=>setPanel('arena')}><Swords/><span>ARENA</span></button><button onClick={()=>setPanel('robots')}><Bot/><span>ROBOTS</span></button><button onClick={()=>setPanel('chat')}><MessageCircle/><span>CHAT</span></button></div>
