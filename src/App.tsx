@@ -28,6 +28,13 @@ const JUNGLE_ASSETS = [
   'https://models.vinish.dev/jungle/mossy-boulders.glb',
   'https://models.vinish.dev/jungle/fallen-log.glb'
 ]
+class AssetBoundary extends Component<{ children:React.ReactNode },{ failed:boolean }> {
+  state={failed:false}
+  static getDerivedStateFromError(){ return {failed:true} }
+  componentDidCatch(error:Error){ console.error('[DINOVERSE asset failed]',error.message) }
+  render(){ return this.state.failed ? null : this.props.children }
+}
+
 function JungleProp({url,x,z,scale,rotation=0}:{url:string;x:number;z:number;scale:number;rotation?:number}) {
   const {scene}=useGLTF(url)
   const object=useMemo(()=>scene.clone(true),[scene])
@@ -125,7 +132,7 @@ function World({ onPick, move }: { onPick:(d:Dino)=>void; move:THREE.Vector2 }) 
     <OrbitControls ref={controls} makeDefault enablePan={false} minDistance={5} maxDistance={24} minPolarAngle={0.25} maxPolarAngle={Math.PI/2.05} />
     <mesh rotation={[-Math.PI/2,0,0]} position={[3,.015,2]}><circleGeometry args={[5.5,48]}/><meshStandardMaterial color="#4d9eaa" roughness={.28}/></mesh>
     <mesh position={[3,.05,2]} rotation={[-Math.PI/2,0,0]}><ringGeometry args={[5.5,6.2,48]}/><meshStandardMaterial color="#b7c58a"/></mesh>
-    {trees.map((t,i)=><Suspense key={i} fallback={null}><JungleProp url={t.url} x={t.x} z={t.z} scale={t.scale} rotation={t.rotation}/></Suspense>)}
+    {trees.map((t,i)=><AssetBoundary key={i}><Suspense fallback={null}><JungleProp url={t.url} x={t.x} z={t.z} scale={t.scale} rotation={t.rotation}/></Suspense></AssetBoundary>)}
     <group position={[-13,0,-12]}><mesh position={[0,1.2,0]}><cylinderGeometry args={[1.5,2,2.4,8]}/><meshStandardMaterial color="#b8c7bb" metalness={.45}/></mesh><mesh position={[0,2.6,0]}><sphereGeometry args={[.8,16,12]}/><meshStandardMaterial color="#4cc4b4" emissive="#1c7069" emissiveIntensity={.7}/></mesh><Html position={[0,3.8,0]} center><div className="poi-label">EVOLUTION LAB</div></Html></group>
     <group position={[13,0,-12]}><mesh position={[0,1.5,0]}><cylinderGeometry args={[3,3,3,12]}/><meshStandardMaterial color="#4b5961" metalness={.5}/></mesh><mesh position={[0,3.2,0]}><torusGeometry args={[2.1,.16,8,32]}/><meshStandardMaterial color="#d69a50" emissive="#7b411d" emissiveIntensity={.5}/></mesh><Html position={[0,4.2,0]} center><div className="poi-label">BATTLE ARENA</div></Html></group>
     {dinos.map(d=><ModelBoundary key={d.id} d={d}><Suspense fallback={<DinoFallback d={d}/>}><DinoModel d={d} onPick={onPick}/></Suspense></ModelBoundary>)}
@@ -141,7 +148,7 @@ function World({ onPick, move }: { onPick:(d:Dino)=>void; move:THREE.Vector2 }) 
       <mesh position={[.1,1.72,.24]}><sphereGeometry args={[.045,8,8]}/><meshBasicMaterial color="#172b2b"/></mesh>
       <mesh position={[0,2.02,0]}><torusGeometry args={[.22,.045,8,16]}/><meshStandardMaterial color="#67dfc2" emissive="#1a6658" emissiveIntensity={.5}/></mesh>
     </group>
-    <Suspense fallback={null}><Environment preset="forest"/></Suspense>
+    <AssetBoundary><Suspense fallback={null}><Environment preset="forest"/></Suspense></AssetBoundary>
   </>
 }
 
