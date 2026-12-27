@@ -39,8 +39,6 @@ const creatures: Creature[] = [
   }
 ]
 
-declare global { interface Window { Telegram?: any } }
-
 export default function App() {
   const [query,setQuery] = useState('')
   const [filter,setFilter] = useState('Barchasi')
@@ -49,11 +47,11 @@ export default function App() {
   const [showBasket,setShowBasket] = useState(false)
   const [notice,setNotice] = useState(false)
   const [imageErrors,setImageErrors] = useState<string[]>([])
-  const user = window.Telegram?.WebApp?.initDataUnsafe?.user
+  const user = (window as any).Telegram?.WebApp?.initDataUnsafe?.user
   const displayName = user?.first_name || 'Sayohatchi'
 
   useEffect(()=>{
-    const tg=window.Telegram?.WebApp
+    const tg=(window as any).Telegram?.WebApp
     tg?.ready?.()
     tg?.expand?.()
     tg?.setHeaderColor?.('#071513')
@@ -67,7 +65,7 @@ export default function App() {
 
   const add = (id:string) => {
     setBasket(old=>old.includes(id)?old:[...old,id])
-    window.Telegram?.WebApp?.HapticFeedback?.notificationOccurred?.('success')
+    (window as any).Telegram?.WebApp?.HapticFeedback?.notificationOccurred?.('success')
   }
   const total = creatures.filter(c=>basket.includes(c.id)).reduce((s,c)=>s+c.price,0)
 
