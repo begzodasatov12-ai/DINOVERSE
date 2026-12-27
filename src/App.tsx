@@ -1,0 +1,94 @@
+import { Canvas, useFrame, useThree } from '@react-three/fiber'
+import { Environment, Sky, Stars, Html, OrbitControls } from '@react-three/drei'
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import * as THREE from 'three'
+import { Compass, FlaskConical, Swords, Bot, Map, Users, Backpack, MessageCircle, X, Zap, Globe2 } from 'lucide-react'
+
+type Dino = { id: string; name: string; kind: string; color: string; x: number; z: number; power: number; note: string }
+const dinos: Dino[] = [
+  { id:'rex', name:'REX', kind:'Tyrannosaurus', color:'#b77b45', x:-5, z:-3, power:96, note:'Kuchli va hududini himoya qiluvchi yirtqich.' },
+  { id:'trika', name:'TRIKA', kind:'Triceratops', color:'#91a56b', x:5, z:-5, power:78, note:'Mustahkam himoya va kuchli zarba.' },
+  { id:'spino', name:'SPINO', kind:'Spinosaurus', color:'#4c9c9a', x:7, z:5, power:88, note:'Suv bo‘yida yashashga moslashgan.' },
+  { id:'raptor', name:'RAPTOR', kind:'Velociraptor', color:'#c5a65c', x:-7, z:5, power:66, note:'Tezkor, ziyrak va chaqqon.' }
+]
+
+function DinoModel({ d, onPick }: { d:Dino; onPick:(d:Dino)=>void }) {
+  const ref = useRef<THREE.Group>(null)
+  const [hover,setHover] = useState(false)
+  useFrame((s,dt) => { if(ref.current){ ref.current.position.y = 0.06 + Math.sin(s.clock.elapsedTime*1.8 + d.x)*0.045; ref.current.rotation.y += dt*0.12 } })
+  return <group ref={ref} position={[d.x,0,d.z]} onClick={(e)=>{e.stopPropagation();onPick(d)}} onPointerOver={()=>setHover(true)} onPointerOut={()=>setHover(false)}>
+    <mesh castShadow position={[0,0.95,0]} scale={[0.72,0.65,1.25]}><sphereGeometry args={[1,18,14]}/><meshStandardMaterial color={d.color} roughness={0.88}/></mesh>
+    <mesh castShadow position={[0,1.25,0.92]} scale={[0.42,0.38,0.55]}><sphereGeometry args={[1,16,12]}/><meshStandardMaterial color={d.color}/></mesh>
+    <mesh castShadow position={[0,1.32,1.36]} scale={[0.3,0.2,0.34]}><sphereGeometry args={[1,14,10]}/><meshStandardMaterial color={d.color}/></mesh>
+    {[[-.43,.42,-.45],[.43,.42,-.45],[-.4,.42,.65],[.4,.42,.65]].map((p,i)=><mesh key={i} castShadow position={p as [number,number,number]}><capsuleGeometry args={[.13,.48,4,8]}/><meshStandardMaterial color={d.color}/></mesh>)}
+    <mesh castShadow position={[0,.67,-1.05]} rotation={[.25,0,0]} scale={[.16,.18,.9]}><coneGeometry args={[.5,2,8]}/><meshStandardMaterial color={d.color}/></mesh>
+    <mesh position={[-.16,1.43,1.48]}><sphereGeometry args={[.045,8,8]}/><meshBasicMaterial color="#101010"/></mesh>
+    <mesh position={[.16,1.43,1.48]}><sphereGeometry args={[.045,8,8]}/><meshBasicMaterial color="#101010"/></mesh>
+    {hover && <Html position={[0,2.2,0]} center distanceFactor={12}><div className="world-label">{d.name}<small>{d.kind}</small></div></Html>}
+  </group>
+}
+
+function World({ onPick, move }: { onPick:(d:Dino)=>void; move:THREE.Vector2 }) {
+  const player = useRef<THREE.Group>(null)
+  const { camera } = useThree()
+  const target = useRef(new THREE.Vector3(0,0,0))
+  const destination = useRef<THREE.Vector3|null>(null)
+  const controls = useRef<any>(null)
+  const trees = useMemo(()=>Array.from({length:55},(_,i)=>({x:Math.sin(i*91.7)*18,z:Math.cos(i*47.3)*18,s:.65+(i%5)*.12})),[])
+  useFrame((_,dt)=>{
+    if(player.current){
+      const p=player.current.position
+      if(move.length()>0.08){ p.x += move.x*dt*4.2; p.z += move.y*dt*4.2; destination.current=null; player.current.rotation.y=Math.atan2(move.x,move.y) }
+      else if(destination.current) {
+        const dx=destination.current.x-p.x, dz=destination.current.z-p.z, distance=Math.hypot(dx,dz)
+        if(distance<0.25) destination.current=null
+        else { p.x += dx/distance*dt*3.2; p.z += dz/distance*dt*3.2; player.current.rotation.y=Math.atan2(dx,dz) }
+      }
+      p.x=THREE.MathUtils.clamp(p.x,-22,22); p.z=THREE.MathUtils.clamp(p.z,-22,22)
+      const nextTarget=new THREE.Vector3(p.x,p.y,p.z), delta=nextTarget.clone().sub(target.current)
+      if(controls.current){ controls.current.target.copy(nextTarget); camera.position.add(delta); controls.current.update() }
+      target.current.copy(nextTarget)
+    }
+  })
+  return <>
+    <Sky sunPosition={[30,12,10]} turbidity={7} rayleigh={1.5}/>
+    <Stars radius={90} depth={35} count={700} factor={2} fade />
+    <ambientLight intensity={1.1}/>
+    <directionalLight position={[12,18,8]} intensity={2.2} castShadow shadow-mapSize={[1024,1024]}/>
+    <fog attach="fog" args={['#a8c9a9',34,72]}/>
+    <mesh rotation={[-Math.PI/2,0,0]} receiveShadow onClick={(e)=>{e.stopPropagation();destination.current=new THREE.Vector3(e.point.x,0,e.point.z)}}><planeGeometry args={[100,100]}/><meshStandardMaterial color="#426d48" roughness={1}/></mesh>
+    <OrbitControls ref={controls} makeDefault enablePan={false} minDistance={5} maxDistance={17} minPolarAngle={0.25} maxPolarAngle={Math.PI/2.05} />
+    <mesh rotation={[-Math.PI/2,0,0]} position={[3,.015,2]}><circleGeometry args={[5.5,48]}/><meshStandardMaterial color="#4d9eaa" roughness={.28}/></mesh>
+    <mesh position={[3,.05,2]} rotation={[-Math.PI/2,0,0]}><ringGeometry args={[5.5,6.2,48]}/><meshStandardMaterial color="#b7c58a"/></mesh>
+    {trees.map((t,i)=><group key={i} position={[t.x,0,t.z]} scale={t.s}><mesh position={[0,.75,0]} castShadow><cylinderGeometry args={[.16,.25,1.5,7]}/><meshStandardMaterial color="#59452e"/></mesh><mesh position={[0,2,0]} castShadow><coneGeometry args={[1.15,2.7,7]}/><meshStandardMaterial color={i%3===0?'#315e3c':'#39764a'}/></mesh></group>)}
+    <group position={[-13,0,-12]}><mesh position={[0,1.2,0]}><cylinderGeometry args={[1.5,2,2.4,8]}/><meshStandardMaterial color="#b8c7bb" metalness={.45}/></mesh><mesh position={[0,2.6,0]}><sphereGeometry args={[.8,16,12]}/><meshStandardMaterial color="#4cc4b4" emissive="#1c7069" emissiveIntensity={.7}/></mesh><Html position={[0,3.8,0]} center><div className="poi-label">EVOLUTION LAB</div></Html></group>
+    <group position={[13,0,-12]}><mesh position={[0,1.5,0]}><cylinderGeometry args={[3,3,3,12]}/><meshStandardMaterial color="#4b5961" metalness={.5}/></mesh><mesh position={[0,3.2,0]}><torusGeometry args={[2.1,.16,8,32]}/><meshStandardMaterial color="#d69a50" emissive="#7b411d" emissiveIntensity={.5}/></mesh><Html position={[0,4.2,0]} center><div className="poi-label">BATTLE ARENA</div></Html></group>
+    {dinos.map(d=><DinoModel key={d.id} d={d} onPick={onPick}/>)}
+    <group ref={player} position={[0,0,0]}><mesh castShadow position={[0,.85,0]}><capsuleGeometry args={[.28,.8,4,8]}/><meshStandardMaterial color="#e6d8b7"/></mesh><mesh castShadow position={[0,1.48,0]}><sphereGeometry args={[.25,12,10]}/><meshStandardMaterial color="#d6a77a"/></mesh><mesh position={[0,1.95,0]}><sphereGeometry args={[.08,8,8]}/><meshBasicMaterial color="#63e6d2"/></mesh></group>
+    <Environment preset="forest"/>
+  </>
+}
+
+export default function App(){
+  const [picked,setPicked]=useState<Dino|null>(null)
+  const [move,setMove]=useState(new THREE.Vector2())
+  const [panel,setPanel]=useState('')
+  const [dragging,setDragging]=useState(false)
+  const name=window.Telegram?.WebApp?.initDataUnsafe?.user?.first_name || 'Sayohatchi'
+  const updateJoy=(e:React.PointerEvent<HTMLDivElement>)=>{const r=e.currentTarget.getBoundingClientRect(),x=(e.clientX-(r.left+r.width/2))/(r.width/2),y=(e.clientY-(r.top+r.height/2))/(r.height/2);setMove(new THREE.Vector2(THREE.MathUtils.clamp(x,-1,1),THREE.MathUtils.clamp(y,-1,1)))}
+  const stopJoy=()=>{setDragging(false);setMove(new THREE.Vector2())}
+  useEffect(()=>{if(!dragging)return;const up=()=>stopJoy();window.addEventListener('pointerup',up);return()=>window.removeEventListener('pointerup',up)},[dragging])
+  return <main className="app-shell">
+    <Canvas shadows camera={{position:[0,7,9],fov:55}} dpr={[1,1.5]}><Suspense fallback={null}><World onPick={setPicked} move={move}/></Suspense></Canvas>
+    <header className="topbar"><div className="brand"><Globe2 size={19}/><span>DINO<span className="mint">VERSE</span></span></div><div className="player-chip"><span className="online-dot"/> {name} <b>LVL 1</b></div></header>
+    <div className="coordinates">SECTOR 01 · JUNGLE VALLEY <span>● WORLD ONLINE</span></div>
+    <div className="right-tools"><button onClick={()=>setPanel('map')} aria-label="Xarita"><Map/></button><button onClick={()=>setPanel('friends')} aria-label="Do‘stlar"><Users/></button><button onClick={()=>setPanel('inventory')} aria-label="Inventar"><Backpack/></button></div>
+    <div className="bottom-nav"><button onClick={()=>setPanel('lab')}><FlaskConical/><span>LAB</span></button><button onClick={()=>setPanel('arena')}><Swords/><span>ARENA</span></button><button onClick={()=>setPanel('robots')}><Bot/><span>ROBOTS</span></button><button onClick={()=>setPanel('chat')}><MessageCircle/><span>CHAT</span></button></div>
+    <div className="joystick-zone" onPointerDown={e=>{setDragging(true);(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);updateJoy(e)}} onPointerMove={e=>dragging&&updateJoy(e)} onPointerUp={stopJoy} onPointerCancel={stopJoy}><div className="joy-base"><div className="joy-knob" style={{transform:`translate(${move.x*23}px,${move.y*23}px)`}}/></div><small>MOVE</small></div>
+    <div className="action-buttons"><button className="jump" onClick={()=>setPanel('action')}><Zap size={19}/></button><button className="run" onPointerDown={()=>setMove(new THREE.Vector2(0,-1))} onPointerUp={()=>setMove(new THREE.Vector2())}>RUN</button></div>
+    <div className="hint">Joystick bilan yuring · Sayyora bo‘ylab dinozavrlarni tanlang</div>
+    {picked && <div className="dino-card"><button className="close" onClick={()=>setPicked(null)}><X size={17}/></button><div className="dino-kicker">WILD CREATURE · DISCOVERED</div><h2>{picked.name}</h2><div className="dino-kind">{picked.kind}</div><p>{picked.note}</p><div className="power"><span>POWER</span><b>{picked.power}/100</b></div><button className="primary" onClick={()=>setPanel('chat')}>MULOQOTNI BOSHLASH</button></div>}
+    {panel && <div className="modal-backdrop" onClick={()=>setPanel('')}><section className="modal" onClick={e=>e.stopPropagation()}><button className="close" onClick={()=>setPanel('')}><X/></button><div className="dino-kicker">DINOVERSE SYSTEM</div><h2>{({lab:'Evolution Laboratory',arena:'Battle Arena',robots:'Robot District',chat:'World Chat',map:'Planet Map',friends:'Friends',inventory:'Inventory',action:'Action'} as Record<string,string>)[panel]}</h2><p>{({lab:'Bu yerda kelajakda yangi fantastik mavjudotlar yaratish va genetik tajribalar o‘tkazish mumkin bo‘ladi.',arena:'PVP jang maydoni. Multiplayer janglar keyingi server bosqichida ulanadi.',robots:'Robot yasash, tayyor robotlarni xarid qilish va o‘yinchilar bilan almashish hududi.',chat:'Sayyora aholisi bilan suhbat. Jonli chat server integratsiyasidan keyin ulanadi.',map:'Jungle Valley · Crystal Lake · Dino City · Evolution Lab · Battle Island · Robot District',friends:'Do‘stlar va sayyoradagi boshqa sayohatchilar.',inventory:'Hozircha inventar prototip rejimida.',action:'Harakat va o‘zaro aloqa funksiyalari keyingi bosqichlarda kengayadi.'} as Record<string,string>)[panel]}</p><div className="modal-tag">PROTOTYPE MODULE · COMING ONLINE</div></section></div>}
+    <div className="crosshair"><Compass size={15}/></div>
+  </main>
+}
