@@ -3,3 +3,5 @@
 .model-loading{padding:8px 12px;border:1px solid #d2e5c655;border-radius:9px;background:#10231edb;color:#e8f2df;font:700 9px Orbitron;letter-spacing:1px;white-space:nowrap;backdrop-filter:blur(8px)}.model-loading small{display:block;margin-top:4px;color:#9bb8a2;font:600 7px Inter;letter-spacing:1.3px;text-align:center}
 
 .asset-credit{position:absolute;left:50%;bottom:7px;transform:translateX(-50%);font:600 7px Inter,sans-serif;letter-spacing:1.1px;color:#e2e9d37a;white-space:nowrap;pointer-events:none}@media(max-width:600px){.asset-credit{font-size:6px;bottom:3px}}
+
+.model-loading{padding:9px 13px;border:1px solid #d2e5c655;border-radius:9px;background:#10231edb;color:#e8f2df;font:700 9px Orbitron;letter-spacing:1px;white-space:nowrap;backdrop-filter:blur(8px);box-shadow:0 8px 24px #0005}.model-loading small{display:block;margin-top:4px;color:#c5a27c;font:700 7px Inter;letter-spacing:1.3px;text-align:center}

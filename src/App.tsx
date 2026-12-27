@@ -8,26 +8,26 @@ type Dino = { id: string; name: string; kind: string; color: string; x: number; 
 const dinos: Dino[] = [
   { id:'rex', name:'T-REX', kind:'Tyrannosaurus rex', color:'#8b7657', x:-5, z:-6, power:96, note:'Katta bosh suyagi, kuchli orqa oyoqlar va muvozanatli uzun dum.' },
   { id:'trika', name:'TRICERATOPS', kind:'Triceratops', color:'#777d58', x:5, z:-7, power:78, note:'Uchta shoxi, suyak yoqasi va to‘rt kuchli oyog‘i bilan himoyalanadi.' },
-  { id:'spino', name:'BRACHIOSAURUS', kind:'Brachiosaurus', color:'#7c896c', x:8, z:6, power:88, note:'Uzun bo‘yni va ulkan gavdasi bilan qadimiy o‘rmonlarda yashagan.' },
+  { id:'spino', name:'SPINOSAURUS', kind:'Spinosaurus aegyptiacus', color:'#667d68', x:10, z:7, power:88, note:'Uzun tumshug‘i, suvga moslashgan tanasi va yelkasidagi katta yelkan bilan ajralib turadi.' },
   { id:'raptor', name:'VELOCIRAPTOR', kind:'Feathered Velociraptor', color:'#8c8060', x:-7, z:5, power:66, note:'Patli tanasi, chaqqon harakati va o‘tkir orqa tirnoqlari bilan ajralib turadi.' }
 ]
 
 // Animated GLB models by vinish.dev, licensed CC BY 4.0.
 const DINO_ASSETS: Record<string,string> = {
-  rex: 'https://models.vinish.dev/dinosaurs/tyrannosaurus-rex.glb',
-  raptor: 'https://models.vinish.dev/dinosaurs/velociraptor.glb',
-  spino: 'https://models.vinish.dev/dinosaurs/brachiosaurus.glb',
-  trika: 'https://models.vinish.dev/dinosaurs/triceratops.glb'
+  rex: '/models/tyrannosaurus-rex.glb',
+  raptor: '/models/velociraptor.glb',
+  spino: '/models/spinosaurus.glb',
+  trika: '/models/triceratops.glb'
 }
 
-class ModelBoundary extends Component<{ children:React.ReactNode; fallback:React.ReactNode },{ failed:boolean }> {
+class ModelBoundary extends Component<{ children:React.ReactNode; d:Dino },{ failed:boolean }> {
   state={failed:false}
   static getDerivedStateFromError(){ return {failed:true} }
-  render(){ return this.state.failed ? this.props.fallback : this.props.children }
+  render(){ return this.state.failed ? <DinoFallback d={this.props.d} failed/> : this.props.children }
 }
 
-function DinoFallback({ d }: { d:Dino }) {
-  return <group position={[d.x,0,d.z]}><Html position={[0,1.2,0]} center><div className="model-loading">{d.name}<small>3D MODEL YUKLANMOQDA</small></div></Html></group>
+function DinoFallback({ d, failed=false }: { d:Dino; failed?:boolean }) {
+  return <group position={[d.x,0,d.z]}><Html position={[0,1.2,0]} center><div className="model-loading">{d.name}<small>{failed?'MODEL FAYLI TOPILMADI':'3D MODEL YUKLANMOQDA'}</small></div></Html></group>
 }
 
 function DinoModel({ d, onPick }: { d:Dino; onPick:(d:Dino)=>void }) {
@@ -54,7 +54,7 @@ function DinoModel({ d, onPick }: { d:Dino; onPick:(d:Dino)=>void }) {
     ref.current.position.set(d.x+Math.sin(t*.12+phase)*.7,0,d.z+Math.cos(t*.12+phase)*.55)
     ref.current.rotation.y=Math.atan2(Math.cos(t*.12+phase),-Math.sin(t*.12+phase))
   })
-  const targetHeight = d.id==='rex'?3.25:d.id==='spino'?5.8:d.id==='trika'?2.35:1.05
+  const targetHeight = d.id==='rex'?4.4:d.id==='spino'?4.1:d.id==='trika'?2.9:1.35
   const scale = targetHeight / Math.max(bounds.size.y,0.01)
   return <group ref={ref} position={[d.x,0,d.z]} onClick={(e)=>{e.stopPropagation();onPick(d)}} onPointerOver={()=>setHover(true)} onPointerOut={()=>setHover(false)}>
     <group scale={scale} position={[-bounds.center.x*scale,-bounds.minY*scale,-bounds.center.z*scale]}>
@@ -63,13 +63,23 @@ function DinoModel({ d, onPick }: { d:Dino; onPick:(d:Dino)=>void }) {
     {hover && <Html position={[0,targetHeight+0.35,0]} center distanceFactor={12}><div className="world-label">{d.name}<small>{d.kind}</small></div></Html>}
   </group>
 }
+function makeGroundTexture(){
+  const canvas=document.createElement('canvas'); canvas.width=512; canvas.height=512;
+  const ctx=canvas.getContext('2d'); if(!ctx) return new THREE.Texture();
+  ctx.fillStyle='#59684a'; ctx.fillRect(0,0,512,512);
+  for(let i=0;i<18000;i++){ const x=Math.random()*512,y=Math.random()*512,r=Math.random()*2.2,g=65+Math.floor(Math.random()*65); ctx.fillStyle=Math.random()>.5?'rgba(112,'+g+',65,0.16)':'rgba(35,48,29,0.15)'; ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill(); }
+  for(let i=0;i<140;i++){const x=Math.random()*512,y=Math.random()*512;ctx.strokeStyle='rgba(28,45,25,.18)';ctx.lineWidth=1+Math.random()*2;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+Math.random()*14-7,y+Math.random()*14-7);ctx.stroke();}
+  const texture=new THREE.CanvasTexture(canvas); texture.wrapS=texture.wrapT=THREE.RepeatWrapping; texture.repeat.set(24,24); texture.colorSpace=THREE.SRGBColorSpace; texture.anisotropy=8; return texture;
+}
+
 function World({ onPick, move }: { onPick:(d:Dino)=>void; move:THREE.Vector2 }) {
   const player = useRef<THREE.Group>(null)
   const { camera } = useThree()
   const target = useRef(new THREE.Vector3(0,0,0))
   const destination = useRef<THREE.Vector3|null>(null)
   const controls = useRef<any>(null)
-  const trees = useMemo(()=>Array.from({length:42},(_,i)=>{ const angle=i*2.399, radius=11+(i%6)*1.8; return {x:Math.cos(angle)*radius,z:Math.sin(angle)*radius,s:.72+(i%5)*.13} }),[])
+  const groundTexture=useMemo(()=>makeGroundTexture(),[])
+  const trees = useMemo(()=>Array.from({length:78},(_,i)=>{ const angle=i*2.399, radius=19+(i%9)*2.15; return {x:Math.cos(angle)*radius,z:Math.sin(angle)*radius,s:.62+(i%5)*.12} }),[])
   useFrame((_,dt)=>{
     if(player.current){
       const p=player.current.position
@@ -79,7 +89,7 @@ function World({ onPick, move }: { onPick:(d:Dino)=>void; move:THREE.Vector2 }) 
         if(distance<0.25) destination.current=null
         else { p.x += dx/distance*dt*3.2; p.z += dz/distance*dt*3.2; player.current.rotation.y=Math.atan2(dx,dz) }
       }
-      p.x=THREE.MathUtils.clamp(p.x,-22,22); p.z=THREE.MathUtils.clamp(p.z,-22,22)
+      p.x=THREE.MathUtils.clamp(p.x,-38,38); p.z=THREE.MathUtils.clamp(p.z,-38,38)
       const nextTarget=new THREE.Vector3(p.x,p.y,p.z), delta=nextTarget.clone().sub(target.current)
       if(controls.current){ controls.current.target.copy(nextTarget); camera.position.add(delta); controls.current.update() }
       target.current.copy(nextTarget)
@@ -88,17 +98,17 @@ function World({ onPick, move }: { onPick:(d:Dino)=>void; move:THREE.Vector2 }) 
   return <>
     <Sky sunPosition={[30,12,10]} turbidity={7} rayleigh={1.5}/>
     <Stars radius={90} depth={35} count={700} factor={2} fade />
-    <ambientLight intensity={0.62}/>
-    <directionalLight position={[-18,24,12]} intensity={2.7} castShadow shadow-mapSize={[2048,2048]}/>
-    <fog attach="fog" args={['#849a83',42,105]}/>
-    <mesh rotation={[-Math.PI/2,0,0]} receiveShadow onClick={(e)=>{e.stopPropagation();destination.current=new THREE.Vector3(e.point.x,0,e.point.z)}}><planeGeometry args={[100,100]}/><meshStandardMaterial color="#344b35" roughness={1}/></mesh>
-    <OrbitControls ref={controls} makeDefault enablePan={false} minDistance={4} maxDistance={13} minPolarAngle={0.25} maxPolarAngle={Math.PI/2.05} />
+    <hemisphereLight args={['#dce9e3','#394331',1.05]}/><ambientLight intensity={0.35}/>
+    <directionalLight position={[-28,38,18]} intensity={2.2} castShadow shadow-mapSize={[2048,2048]}/>
+    <fog attach="fog" args={['#a4b3a0',65,165]}/>
+    <mesh rotation={[-Math.PI/2,0,0]} receiveShadow onClick={(e)=>{e.stopPropagation();destination.current=new THREE.Vector3(e.point.x,0,e.point.z)}}><planeGeometry args={[180,180,1,1]}/><meshStandardMaterial map={groundTexture} color="#a0a78a" roughness={1}/></mesh>
+    <OrbitControls ref={controls} makeDefault enablePan={false} minDistance={5} maxDistance={24} minPolarAngle={0.25} maxPolarAngle={Math.PI/2.05} />
     <mesh rotation={[-Math.PI/2,0,0]} position={[3,.015,2]}><circleGeometry args={[5.5,48]}/><meshStandardMaterial color="#4d9eaa" roughness={.28}/></mesh>
     <mesh position={[3,.05,2]} rotation={[-Math.PI/2,0,0]}><ringGeometry args={[5.5,6.2,48]}/><meshStandardMaterial color="#b7c58a"/></mesh>
-    {trees.map((t,i)=><group key={i} position={[t.x,0,t.z]} scale={t.s}><mesh position={[0,1.35,0]} castShadow><cylinderGeometry args={[.22,.42,2.7,10]}/><meshStandardMaterial color="#493d2d" roughness={1}/></mesh>{[-1,1].map((side)=><mesh key={side} position={[side*.48,2.05,0]} rotation={[0,0,-side*.48]} castShadow><cylinderGeometry args={[.09,.16,1.55,7]}/><meshStandardMaterial color="#51432e" roughness={1}/></mesh>)}{[0,1,2,3,4,5].map((leaf)=><mesh key={leaf} position={[Math.cos(leaf*1.047)*.65,2.8+(leaf%2)*.34,Math.sin(leaf*1.047)*.65]} rotation={[.18,leaf*1.047,.18]} castShadow><dodecahedronGeometry args={[.92-(leaf%3)*.08,2]}/><meshStandardMaterial color={['#263e2c','#304c32','#3b5937','#29452f'][(i+leaf)%4]} roughness={.96}/></mesh>)}</group>)}
+    {trees.map((t,i)=><group key={i} position={[t.x,0,t.z]} scale={t.s}><mesh position={[0,2.05,0]} castShadow><cylinderGeometry args={[.24,.48,4.1,12]}/><meshStandardMaterial color="#554332" roughness={1}/></mesh>{[-1,1].map((side)=><mesh key={side} position={[side*.56,2.9,-.08]} rotation={[0,0,-side*.42]} castShadow><cylinderGeometry args={[.11,.2,2.05,9]}/><meshStandardMaterial color="#594632" roughness={1}/></mesh>)}{[0,1,2,3,4,5,6,7].map((leaf)=><mesh key={leaf} position={[Math.cos(leaf*.785)*1.15,4.1+(leaf%3)*.48,Math.sin(leaf*.785)*1.05]} rotation={[.12,leaf*.785,.08]} castShadow><icosahedronGeometry args={[1.05+(leaf%2)*.18,2]}/><meshStandardMaterial color={['#284432','#34533a','#3d6041','#2c4933'][(i+leaf)%4]} roughness={.98}/></mesh>)}</group>)}
     <group position={[-13,0,-12]}><mesh position={[0,1.2,0]}><cylinderGeometry args={[1.5,2,2.4,8]}/><meshStandardMaterial color="#b8c7bb" metalness={.45}/></mesh><mesh position={[0,2.6,0]}><sphereGeometry args={[.8,16,12]}/><meshStandardMaterial color="#4cc4b4" emissive="#1c7069" emissiveIntensity={.7}/></mesh><Html position={[0,3.8,0]} center><div className="poi-label">EVOLUTION LAB</div></Html></group>
     <group position={[13,0,-12]}><mesh position={[0,1.5,0]}><cylinderGeometry args={[3,3,3,12]}/><meshStandardMaterial color="#4b5961" metalness={.5}/></mesh><mesh position={[0,3.2,0]}><torusGeometry args={[2.1,.16,8,32]}/><meshStandardMaterial color="#d69a50" emissive="#7b411d" emissiveIntensity={.5}/></mesh><Html position={[0,4.2,0]} center><div className="poi-label">BATTLE ARENA</div></Html></group>
-    {dinos.map(d=><ModelBoundary key={d.id} fallback={<DinoFallback d={d}/>}><Suspense fallback={<DinoFallback d={d}/>}><DinoModel d={d} onPick={onPick}/></Suspense></ModelBoundary>)}
+    {dinos.map(d=><ModelBoundary key={d.id} d={d}><Suspense fallback={<DinoFallback d={d}/>}><DinoModel d={d} onPick={onPick}/></Suspense></ModelBoundary>)}
     <group ref={player} position={[0,0,0]}>
       <mesh castShadow position={[0,.98,0]} scale={[.48,.62,.3]}><capsuleGeometry args={[.45,.7,6,12]}/><meshStandardMaterial color="#263e55" roughness={.7}/></mesh>
       <mesh castShadow position={[0,1.68,0]}><sphereGeometry args={[.29,18,14]}/><meshStandardMaterial color="#c99570" roughness={.8}/></mesh>
@@ -127,7 +137,7 @@ export default function App(){
   return <main className="app-shell">
     <Canvas shadows camera={{position:[0,10,14],fov:48}} dpr={[1,1.5]}><World onPick={setPicked} move={move}/></Canvas>
     <header className="topbar"><div className="brand"><Globe2 size={19}/><span>DINO<span className="mint">VERSE</span></span></div><div className="player-chip"><span className="online-dot"/> {name} <b>LVL 1</b></div></header>
-    <div className="coordinates">SECTOR 01 · JUNGLE VALLEY <span>● WORLD ONLINE · V0.3</span></div>
+    <div className="coordinates">SECTOR 01 · JUNGLE VALLEY <span>● WORLD ONLINE · V0.4</span></div>
     <div className="asset-credit">DINOSAUR MODELS · VINISH.DEV · CC BY 4.0</div>
     <div className="right-tools"><button onClick={()=>setPanel('map')} aria-label="Xarita"><Map/></button><button onClick={()=>setPanel('friends')} aria-label="Do‘stlar"><Users/></button><button onClick={()=>setPanel('inventory')} aria-label="Inventar"><Backpack/></button></div>
     <div className="bottom-nav"><button onClick={()=>setPanel('lab')}><FlaskConical/><span>LAB</span></button><button onClick={()=>setPanel('arena')}><Swords/><span>ARENA</span></button><button onClick={()=>setPanel('robots')}><Bot/><span>ROBOTS</span></button><button onClick={()=>setPanel('chat')}><MessageCircle/><span>CHAT</span></button></div>
