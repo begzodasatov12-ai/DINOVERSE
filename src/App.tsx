@@ -30,7 +30,7 @@ function DinoModel({ d, onPick }: { d:Dino; onPick:(d:Dino)=>void }) {
     const box = new THREE.Box3().setFromObject(model)
     const size = box.getSize(new THREE.Vector3())
     const center = box.getCenter(new THREE.Vector3())
-    return { size, center }
+    return { size, center, minY: box.min.y }
   },[model])
   useEffect(()=>{
     const preferred = names.find(n=>/idle|walk/i.test(n)) || names[0]
