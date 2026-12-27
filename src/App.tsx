@@ -64,8 +64,8 @@ export default function App() {
   }),[query,filter])
 
   const add = (id:string) => {
-    setBasket(old=>old.includes(id)?old:[...old,id])
-    (window as any).Telegram?.WebApp?.HapticFeedback?.notificationOccurred?.('success')
+    setBasket(old=>old.includes(id)?old:[...old,id]);
+    (window as any).Telegram?.WebApp?.HapticFeedback?.notificationOccurred?.('success');
   }
   const total = creatures.filter(c=>basket.includes(c.id)).reduce((s,c)=>s+c.price,0)
 
