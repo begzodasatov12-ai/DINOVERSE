@@ -18,7 +18,7 @@ export default async function handler(req: any, res: any) {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({
-      url: `${env.VERCEL_URL ? 'https://' + env.VERCEL_URL : appUrl}/api/telegram`,
+      url: `${env.VERCEL_PROJECT_PRODUCTION_URL ? 'https://' + env.VERCEL_PROJECT_PRODUCTION_URL : (env.VERCEL_URL ? 'https://' + env.VERCEL_URL : appUrl)}/api/telegram`,
       secret_token: webhookSecret,
       allowed_updates: ['message']
     })
