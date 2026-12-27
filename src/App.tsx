@@ -127,7 +127,8 @@ export default function App(){
   return <main className="app-shell">
     <Canvas shadows camera={{position:[0,10,14],fov:48}} dpr={[1,1.5]}><World onPick={setPicked} move={move}/></Canvas>
     <header className="topbar"><div className="brand"><Globe2 size={19}/><span>DINO<span className="mint">VERSE</span></span></div><div className="player-chip"><span className="online-dot"/> {name} <b>LVL 1</b></div></header>
-    <div className="coordinates">SECTOR 01 · JUNGLE VALLEY <span>● WORLD ONLINE · V0.2</span></div>
+    <div className="coordinates">SECTOR 01 · JUNGLE VALLEY <span>● WORLD ONLINE · V0.3</span></div>
+    <div className="asset-credit">DINOSAUR MODELS · VINISH.DEV · CC BY 4.0</div>
     <div className="right-tools"><button onClick={()=>setPanel('map')} aria-label="Xarita"><Map/></button><button onClick={()=>setPanel('friends')} aria-label="Do‘stlar"><Users/></button><button onClick={()=>setPanel('inventory')} aria-label="Inventar"><Backpack/></button></div>
     <div className="bottom-nav"><button onClick={()=>setPanel('lab')}><FlaskConical/><span>LAB</span></button><button onClick={()=>setPanel('arena')}><Swords/><span>ARENA</span></button><button onClick={()=>setPanel('robots')}><Bot/><span>ROBOTS</span></button><button onClick={()=>setPanel('chat')}><MessageCircle/><span>CHAT</span></button></div>
     <div className="joystick-zone" onPointerDown={e=>{setDragging(true);(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);updateJoy(e)}} onPointerMove={e=>dragging&&updateJoy(e)} onPointerUp={stopJoy} onPointerCancel={stopJoy}><div className="joy-base"><div className="joy-knob" style={{transform:`translate(${move.x*23}px,${move.y*23}px)`}}/></div><small>MOVE</small></div>
