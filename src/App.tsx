@@ -6,17 +6,17 @@ import { Compass, FlaskConical, Swords, Bot, Map, Users, Backpack, MessageCircle
 
 type Dino = { id: string; name: string; kind: string; color: string; x: number; z: number; power: number; note: string }
 const dinos: Dino[] = [
-  { id:'rex', name:'REX', kind:'Tyrannosaurus', color:'#b77b45', x:-5, z:-3, power:96, note:'Kuchli va hududini himoya qiluvchi yirtqich.' },
-  { id:'trika', name:'TRIKA', kind:'Triceratops', color:'#91a56b', x:5, z:-5, power:78, note:'Mustahkam himoya va kuchli zarba.' },
-  { id:'spino', name:'SPINO', kind:'Spinosaurus', color:'#4c9c9a', x:7, z:5, power:88, note:'Suv bo‘yida yashashga moslashgan.' },
-  { id:'raptor', name:'RAPTOR', kind:'Velociraptor', color:'#c5a65c', x:-7, z:5, power:66, note:'Tezkor, ziyrak va chaqqon.' }
+  { id:'rex', name:'REX', kind:'Tyrannosaurus', color:'#b77b45', x:-4, z:-5, power:96, note:'Kuchli va hududini himoya qiluvchi yirtqich.' },
+  { id:'trika', name:'TRIKA', kind:'Triceratops', color:'#91a56b', x:4, z:-5, power:78, note:'Mustahkam himoya va kuchli zarba.' },
+  { id:'spino', name:'SPINO', kind:'Spinosaurus', color:'#4c9c9a', x:5, z:4, power:88, note:'Suv bo‘yida yashashga moslashgan.' },
+  { id:'raptor', name:'RAPTOR', kind:'Velociraptor', color:'#c5a65c', x:-5, z:4, power:66, note:'Tezkor, ziyrak va chaqqon.' }
 ]
 
 function DinoModel({ d, onPick }: { d:Dino; onPick:(d:Dino)=>void }) {
   const ref = useRef<THREE.Group>(null)
   const [hover,setHover] = useState(false)
   useFrame((s,dt) => { if(ref.current){ ref.current.position.y = 0.06 + Math.sin(s.clock.elapsedTime*1.8 + d.x)*0.045; ref.current.rotation.y += dt*0.12 } })
-  return <group ref={ref} position={[d.x,0,d.z]} onClick={(e)=>{e.stopPropagation();onPick(d)}} onPointerOver={()=>setHover(true)} onPointerOut={()=>setHover(false)}>
+  return <group ref={ref} position={[d.x,0,d.z]} scale={1.35} onClick={(e)=>{e.stopPropagation();onPick(d)}} onPointerOver={()=>setHover(true)} onPointerOut={()=>setHover(false)}>
     <mesh castShadow position={[0,0.95,0]} scale={[0.72,0.65,1.25]}><sphereGeometry args={[1,18,14]}/><meshStandardMaterial color={d.color} roughness={0.88}/></mesh>
     <mesh castShadow position={[0,1.25,0.92]} scale={[0.42,0.38,0.55]}><sphereGeometry args={[1,16,12]}/><meshStandardMaterial color={d.color}/></mesh>
     <mesh castShadow position={[0,1.32,1.36]} scale={[0.3,0.2,0.34]}><sphereGeometry args={[1,14,10]}/><meshStandardMaterial color={d.color}/></mesh>
@@ -34,7 +34,7 @@ function World({ onPick, move }: { onPick:(d:Dino)=>void; move:THREE.Vector2 }) 
   const target = useRef(new THREE.Vector3(0,0,0))
   const destination = useRef<THREE.Vector3|null>(null)
   const controls = useRef<any>(null)
-  const trees = useMemo(()=>Array.from({length:55},(_,i)=>({x:Math.sin(i*91.7)*18,z:Math.cos(i*47.3)*18,s:.65+(i%5)*.12})),[])
+  const trees = useMemo(()=>Array.from({length:42},(_,i)=>{ const angle=i*2.399, radius=11+(i%6)*1.8; return {x:Math.cos(angle)*radius,z:Math.sin(angle)*radius,s:.72+(i%5)*.13} }),[])
   useFrame((_,dt)=>{
     if(player.current){
       const p=player.current.position
@@ -56,15 +56,15 @@ function World({ onPick, move }: { onPick:(d:Dino)=>void; move:THREE.Vector2 }) 
     <ambientLight intensity={1.1}/>
     <directionalLight position={[12,18,8]} intensity={2.2} castShadow shadow-mapSize={[1024,1024]}/>
     <fog attach="fog" args={['#a8c9a9',34,72]}/>
-    <mesh rotation={[-Math.PI/2,0,0]} receiveShadow onClick={(e)=>{e.stopPropagation();destination.current=new THREE.Vector3(e.point.x,0,e.point.z)}}><planeGeometry args={[100,100]}/><meshStandardMaterial color="#426d48" roughness={1}/></mesh>
-    <OrbitControls ref={controls} makeDefault enablePan={false} minDistance={5} maxDistance={17} minPolarAngle={0.25} maxPolarAngle={Math.PI/2.05} />
+    <mesh rotation={[-Math.PI/2,0,0]} receiveShadow onClick={(e)=>{e.stopPropagation();destination.current=new THREE.Vector3(e.point.x,0,e.point.z)}}><planeGeometry args={[100,100]}/><meshStandardMaterial color="#568b5d" roughness={1}/></mesh>
+    <OrbitControls ref={controls} makeDefault enablePan={false} minDistance={4} maxDistance={13} minPolarAngle={0.25} maxPolarAngle={Math.PI/2.05} />
     <mesh rotation={[-Math.PI/2,0,0]} position={[3,.015,2]}><circleGeometry args={[5.5,48]}/><meshStandardMaterial color="#4d9eaa" roughness={.28}/></mesh>
     <mesh position={[3,.05,2]} rotation={[-Math.PI/2,0,0]}><ringGeometry args={[5.5,6.2,48]}/><meshStandardMaterial color="#b7c58a"/></mesh>
     {trees.map((t,i)=><group key={i} position={[t.x,0,t.z]} scale={t.s}><mesh position={[0,.75,0]} castShadow><cylinderGeometry args={[.16,.25,1.5,7]}/><meshStandardMaterial color="#59452e"/></mesh><mesh position={[0,2,0]} castShadow><coneGeometry args={[1.15,2.7,7]}/><meshStandardMaterial color={i%3===0?'#315e3c':'#39764a'}/></mesh></group>)}
     <group position={[-13,0,-12]}><mesh position={[0,1.2,0]}><cylinderGeometry args={[1.5,2,2.4,8]}/><meshStandardMaterial color="#b8c7bb" metalness={.45}/></mesh><mesh position={[0,2.6,0]}><sphereGeometry args={[.8,16,12]}/><meshStandardMaterial color="#4cc4b4" emissive="#1c7069" emissiveIntensity={.7}/></mesh><Html position={[0,3.8,0]} center><div className="poi-label">EVOLUTION LAB</div></Html></group>
     <group position={[13,0,-12]}><mesh position={[0,1.5,0]}><cylinderGeometry args={[3,3,3,12]}/><meshStandardMaterial color="#4b5961" metalness={.5}/></mesh><mesh position={[0,3.2,0]}><torusGeometry args={[2.1,.16,8,32]}/><meshStandardMaterial color="#d69a50" emissive="#7b411d" emissiveIntensity={.5}/></mesh><Html position={[0,4.2,0]} center><div className="poi-label">BATTLE ARENA</div></Html></group>
     {dinos.map(d=><DinoModel key={d.id} d={d} onPick={onPick}/>)}
-    <group ref={player} position={[0,0,0]}><mesh castShadow position={[0,.85,0]}><capsuleGeometry args={[.28,.8,4,8]}/><meshStandardMaterial color="#e6d8b7"/></mesh><mesh castShadow position={[0,1.48,0]}><sphereGeometry args={[.25,12,10]}/><meshStandardMaterial color="#d6a77a"/></mesh><mesh position={[0,1.95,0]}><sphereGeometry args={[.08,8,8]}/><meshBasicMaterial color="#63e6d2"/></mesh></group>
+    <group ref={player} position={[0,0,0]}><mesh castShadow position={[0,.78,0]}><capsuleGeometry args={[.3,.72,5,10]}/><meshStandardMaterial color="#d8e7d5" roughness={.72}/></mesh><mesh castShadow position={[0,1.42,0]}><sphereGeometry args={[.27,16,12]}/><meshStandardMaterial color="#c99570" roughness={.8}/></mesh><mesh position={[0,1.48,.245]}><sphereGeometry args={[.045,8,8]}/><meshBasicMaterial color="#172b2b"/></mesh><mesh position={[.1,1.48,.225]}><sphereGeometry args={[.045,8,8]}/><meshBasicMaterial color="#172b2b"/></mesh><mesh position={[0,1.9,0]}><torusGeometry args={[.22,.045,8,16]}/><meshStandardMaterial color="#67dfc2" emissive="#1a6658" emissiveIntensity={.5}/></mesh></group>
     <Environment preset="forest"/>
   </>
 }
@@ -79,7 +79,7 @@ export default function App(){
   const stopJoy=()=>{setDragging(false);setMove(new THREE.Vector2())}
   useEffect(()=>{if(!dragging)return;const up=()=>stopJoy();window.addEventListener('pointerup',up);return()=>window.removeEventListener('pointerup',up)},[dragging])
   return <main className="app-shell">
-    <Canvas shadows camera={{position:[0,7,9],fov:55}} dpr={[1,1.5]}><Suspense fallback={null}><World onPick={setPicked} move={move}/></Suspense></Canvas>
+    <Canvas shadows camera={{position:[0,10,14],fov:48}} dpr={[1,1.5]}><Suspense fallback={null}><World onPick={setPicked} move={move}/></Suspense></Canvas>
     <header className="topbar"><div className="brand"><Globe2 size={19}/><span>DINO<span className="mint">VERSE</span></span></div><div className="player-chip"><span className="online-dot"/> {name} <b>LVL 1</b></div></header>
     <div className="coordinates">SECTOR 01 · JUNGLE VALLEY <span>● WORLD ONLINE</span></div>
     <div className="right-tools"><button onClick={()=>setPanel('map')} aria-label="Xarita"><Map/></button><button onClick={()=>setPanel('friends')} aria-label="Do‘stlar"><Users/></button><button onClick={()=>setPanel('inventory')} aria-label="Inventar"><Backpack/></button></div>
