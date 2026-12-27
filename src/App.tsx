@@ -14,10 +14,10 @@ const dinos: Dino[] = [
 
 // Animated GLB models by vinish.dev, licensed CC BY 4.0.
 const DINO_ASSETS: Record<string,string> = {
-  rex: '/models/tyrannosaurus-rex.glb',
-  raptor: '/models/velociraptor.glb',
-  spino: '/models/spinosaurus.glb',
-  trika: '/models/triceratops.glb'
+  rex: 'https://models.vinish.dev/models/tyrannosaurus-rex.glb',
+  raptor: 'https://models.vinish.dev/models/velociraptor.glb',
+  spino: 'https://models.vinish.dev/models/spinosaurus.glb',
+  trika: 'https://models.vinish.dev/models/triceratops.glb'
 }
 
 class ModelBoundary extends Component<{ children:React.ReactNode; d:Dino },{ failed:boolean }> {
