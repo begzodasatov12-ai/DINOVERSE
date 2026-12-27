@@ -1,6 +1,6 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Environment, Sky, Stars, Html, OrbitControls, useGLTF, useAnimations } from '@react-three/drei'
-import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { Component, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { Compass, FlaskConical, Swords, Bot, Map, Users, Backpack, MessageCircle, X, Zap, Globe2 } from 'lucide-react'
 
@@ -17,6 +17,23 @@ const DINO_ASSETS: Record<string,string> = {
   raptor: 'https://mint.gg/api/moving-packs/free/velociraptor',
   spino: 'https://mint.gg/free-3d-models/download/spinosaurus.glb',
   trika: 'https://mint.gg/free-3d-models/download/triceratops.glb'
+}
+
+class ModelBoundary extends Component<{ children:React.ReactNode; fallback:React.ReactNode },{ failed:boolean }> {
+  state={failed:false}
+  static getDerivedStateFromError(){ return {failed:true} }
+  render(){ return this.state.failed ? this.props.fallback : this.props.children }
+}
+
+function DinoFallback({ d, onPick }: { d:Dino; onPick:(d:Dino)=>void }) {
+  const tall=d.id==='rex'?1.35:d.id==='spino'?1.2:.85
+  return <group position={[d.x,0,d.z]} onClick={(e)=>{e.stopPropagation();onPick(d)}}>
+    <mesh position={[0,tall*.62,0]} castShadow><sphereGeometry args={[tall*.62,20,14]}/><meshStandardMaterial color={d.color} roughness={.88}/></mesh>
+    <mesh position={[0,tall*.72,-tall*.72]} rotation={[.12,0,0]} castShadow><coneGeometry args={[tall*.2,tall*1.35,12]}/><meshStandardMaterial color={d.color}/></mesh>
+    <mesh position={[0,tall*.9,tall*.48]} castShadow><sphereGeometry args={[tall*.28,16,12]}/><meshStandardMaterial color={d.color}/></mesh>
+    {[-.34,.34].map((x)=><mesh key={x} position={[x,tall*.22,0]} castShadow><capsuleGeometry args={[tall*.12,tall*.48,5,8]}/><meshStandardMaterial color={d.color}/></mesh>)}
+    <mesh position={[0,tall*.62,tall*.96]}><sphereGeometry args={[.07,8,8]}/><meshBasicMaterial color="#111b16"/></mesh>
+  </group>
 }
 
 function DinoModel({ d, onPick }: { d:Dino; onPick:(d:Dino)=>void }) {
@@ -87,7 +104,7 @@ function World({ onPick, move }: { onPick:(d:Dino)=>void; move:THREE.Vector2 }) 
     {trees.map((t,i)=><group key={i} position={[t.x,0,t.z]} scale={t.s}><mesh position={[0,.75,0]} castShadow><cylinderGeometry args={[.16,.25,1.5,7]}/><meshStandardMaterial color="#59452e"/></mesh><mesh position={[0,2,0]} castShadow><coneGeometry args={[1.15,2.7,7]}/><meshStandardMaterial color={i%3===0?'#315e3c':'#39764a'}/></mesh></group>)}
     <group position={[-13,0,-12]}><mesh position={[0,1.2,0]}><cylinderGeometry args={[1.5,2,2.4,8]}/><meshStandardMaterial color="#b8c7bb" metalness={.45}/></mesh><mesh position={[0,2.6,0]}><sphereGeometry args={[.8,16,12]}/><meshStandardMaterial color="#4cc4b4" emissive="#1c7069" emissiveIntensity={.7}/></mesh><Html position={[0,3.8,0]} center><div className="poi-label">EVOLUTION LAB</div></Html></group>
     <group position={[13,0,-12]}><mesh position={[0,1.5,0]}><cylinderGeometry args={[3,3,3,12]}/><meshStandardMaterial color="#4b5961" metalness={.5}/></mesh><mesh position={[0,3.2,0]}><torusGeometry args={[2.1,.16,8,32]}/><meshStandardMaterial color="#d69a50" emissive="#7b411d" emissiveIntensity={.5}/></mesh><Html position={[0,4.2,0]} center><div className="poi-label">BATTLE ARENA</div></Html></group>
-    {dinos.map(d=><DinoModel key={d.id} d={d} onPick={onPick}/>)}
+    {dinos.map(d=><ModelBoundary key={d.id} fallback={<DinoFallback d={d} onPick={onPick}/>}><Suspense fallback={<DinoFallback d={d} onPick={onPick}/>}><DinoModel d={d} onPick={onPick}/></Suspense></ModelBoundary>)}
     <group ref={player} position={[0,0,0]}>
       <mesh castShadow position={[0,.98,0]} scale={[.48,.62,.3]}><capsuleGeometry args={[.45,.7,6,12]}/><meshStandardMaterial color="#263e55" roughness={.7}/></mesh>
       <mesh castShadow position={[0,1.68,0]}><sphereGeometry args={[.29,18,14]}/><meshStandardMaterial color="#c99570" roughness={.8}/></mesh>
@@ -100,7 +117,7 @@ function World({ onPick, move }: { onPick:(d:Dino)=>void; move:THREE.Vector2 }) 
       <mesh position={[.1,1.72,.24]}><sphereGeometry args={[.045,8,8]}/><meshBasicMaterial color="#172b2b"/></mesh>
       <mesh position={[0,2.02,0]}><torusGeometry args={[.22,.045,8,16]}/><meshStandardMaterial color="#67dfc2" emissive="#1a6658" emissiveIntensity={.5}/></mesh>
     </group>
-    <Environment preset="forest"/>
+    <Suspense fallback={null}><Environment preset="forest"/></Suspense>
   </>
 }
 
@@ -114,7 +131,7 @@ export default function App(){
   const stopJoy=()=>{setDragging(false);setMove(new THREE.Vector2())}
   useEffect(()=>{if(!dragging)return;const up=()=>stopJoy();window.addEventListener('pointerup',up);return()=>window.removeEventListener('pointerup',up)},[dragging])
   return <main className="app-shell">
-    <Canvas shadows camera={{position:[0,10,14],fov:48}} dpr={[1,1.5]}><Suspense fallback={null}><World onPick={setPicked} move={move}/></Suspense></Canvas>
+    <Canvas shadows camera={{position:[0,10,14],fov:48}} dpr={[1,1.5]}><World onPick={setPicked} move={move}/></Canvas>
     <header className="topbar"><div className="brand"><Globe2 size={19}/><span>DINO<span className="mint">VERSE</span></span></div><div className="player-chip"><span className="online-dot"/> {name} <b>LVL 1</b></div></header>
     <div className="coordinates">SECTOR 01 · JUNGLE VALLEY <span>● WORLD ONLINE · V0.2</span></div>
     <div className="right-tools"><button onClick={()=>setPanel('map')} aria-label="Xarita"><Map/></button><button onClick={()=>setPanel('friends')} aria-label="Do‘stlar"><Users/></button><button onClick={()=>setPanel('inventory')} aria-label="Inventar"><Backpack/></button></div>
