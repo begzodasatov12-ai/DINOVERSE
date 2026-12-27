@@ -1,5 +1,5 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { Environment, Sky, Stars, Html, OrbitControls } from '@react-three/drei'
+import { Environment, Sky, Stars, Html, OrbitControls, useGLTF, useAnimations } from '@react-three/drei'
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { Compass, FlaskConical, Swords, Bot, Map, Users, Backpack, MessageCircle, X, Zap, Globe2 } from 'lucide-react'
@@ -12,28 +12,46 @@ const dinos: Dino[] = [
   { id:'raptor', name:'RAPTOR', kind:'Velociraptor', color:'#c5a65c', x:-5, z:4, power:66, note:'Tezkor, ziyrak va chaqqon.' }
 ]
 
+const DINO_ASSETS: Record<string,string> = {
+  rex: 'https://mint.gg/api/moving-packs/free/tyrannosaurus-rex',
+  raptor: 'https://mint.gg/api/moving-packs/free/velociraptor',
+  spino: 'https://mint.gg/free-3d-models/download/spinosaurus.glb',
+  trika: 'https://mint.gg/free-3d-models/download/ankylosaurus.glb'
+}
+
 function DinoModel({ d, onPick }: { d:Dino; onPick:(d:Dino)=>void }) {
   const ref = useRef<THREE.Group>(null)
   const [hover,setHover] = useState(false)
-  useFrame((s) => {
-    if(ref.current){
-      const t=s.clock.elapsedTime, phase=d.x*0.7+d.z*0.4
-      ref.current.position.set(d.x+Math.sin(t*0.22+phase)*1.15,0.06+Math.sin(t*1.8+phase)*0.045,d.z+Math.cos(t*0.22+phase)*0.9)
-      ref.current.rotation.y=Math.atan2(Math.cos(t*0.22+phase),-Math.sin(t*0.22+phase))
-    }
+  const url = DINO_ASSETS[d.id] || DINO_ASSETS.rex
+  const gltf = useGLTF(url)
+  const model = useMemo(()=>gltf.scene.clone(true),[gltf.scene])
+  const { actions, names } = useAnimations(gltf.animations, ref)
+  const bounds = useMemo(()=>{
+    const box = new THREE.Box3().setFromObject(model)
+    const size = box.getSize(new THREE.Vector3())
+    const center = box.getCenter(new THREE.Vector3())
+    return { size, center }
+  },[model])
+  useEffect(()=>{
+    const preferred = names.find(n=>/idle|walk/i.test(n)) || names[0]
+    if(preferred) actions[preferred]?.reset().fadeIn(.25).play()
+    return ()=>{ Object.values(actions).forEach(a=>a?.fadeOut(.15)) }
+  },[actions,names])
+  useFrame((state)=>{
+    if(!ref.current) return
+    const t=state.clock.elapsedTime, phase=d.x*.7+d.z*.4
+    ref.current.position.set(d.x+Math.sin(t*.12+phase)*.7,0,d.z+Math.cos(t*.12+phase)*.55)
+    ref.current.rotation.y=Math.atan2(Math.cos(t*.12+phase),-Math.sin(t*.12+phase))
   })
-  return <group ref={ref} position={[d.x,0,d.z]} scale={1.35} onClick={(e)=>{e.stopPropagation();onPick(d)}} onPointerOver={()=>setHover(true)} onPointerOut={()=>setHover(false)}>
-    <mesh castShadow position={[0,0.95,0]} scale={[0.72,0.65,1.25]}><sphereGeometry args={[1,18,14]}/><meshStandardMaterial color={d.color} roughness={0.88}/></mesh>
-    <mesh castShadow position={[0,1.25,0.92]} scale={[0.42,0.38,0.55]}><sphereGeometry args={[1,16,12]}/><meshStandardMaterial color={d.color}/></mesh>
-    <mesh castShadow position={[0,1.32,1.36]} scale={[0.3,0.2,0.34]}><sphereGeometry args={[1,14,10]}/><meshStandardMaterial color={d.color}/></mesh>
-    {[[-.43,.42,-.45],[.43,.42,-.45],[-.4,.42,.65],[.4,.42,.65]].map((p,i)=><mesh key={i} castShadow position={p as [number,number,number]}><capsuleGeometry args={[.13,.48,4,8]}/><meshStandardMaterial color={d.color}/></mesh>)}
-    <mesh castShadow position={[0,.67,-1.05]} rotation={[.25,0,0]} scale={[.16,.18,.9]}><coneGeometry args={[.5,2,8]}/><meshStandardMaterial color={d.color}/></mesh>
-    <mesh position={[-.16,1.43,1.48]}><sphereGeometry args={[.045,8,8]}/><meshBasicMaterial color="#101010"/></mesh>
-    <mesh position={[.16,1.43,1.48]}><sphereGeometry args={[.045,8,8]}/><meshBasicMaterial color="#101010"/></mesh>
-    {hover && <Html position={[0,2.2,0]} center distanceFactor={12}><div className="world-label">{d.name}<small>{d.kind}</small></div></Html>}
+  const targetHeight = d.id==='rex'?2.8:d.id==='spino'?2.55:d.id==='trika'?1.65:1.45
+  const scale = targetHeight / Math.max(bounds.size.y,0.01)
+  return <group ref={ref} position={[d.x,0,d.z]} onClick={(e)=>{e.stopPropagation();onPick(d)}} onPointerOver={()=>setHover(true)} onPointerOut={()=>setHover(false)}>
+    <group scale={scale} position={[-bounds.center.x*scale,-bounds.minY*scale,-bounds.center.z*scale]}>
+      <primitive object={model} />
+    </group>
+    {hover && <Html position={[0,targetHeight+0.35,0]} center distanceFactor={12}><div className="world-label">{d.name}<small>{d.kind}</small></div></Html>}
   </group>
 }
-
 function World({ onPick, move }: { onPick:(d:Dino)=>void; move:THREE.Vector2 }) {
   const player = useRef<THREE.Group>(null)
   const { camera } = useThree()
